@@ -86,7 +86,7 @@ test('엑셀 값 우선, 수동 값 최우선, 야간 8시간 상한', () => {
 });
 
 test('정상·연장·야간이 비어 있으면 출퇴근으로 자동 계산', () => {
-  const e = C.effectiveDay({ in: hm('10:22'), out: hm('23:26'), excel: { normal: null, ext: null, night: null, late: 82 } }, 'workday');
+  const e = C.effectiveDay({ in: hm('10:23'), out: hm('23:24'), excel: { normal: null, ext: null, night: null, late: 83 } }, 'workday');
   assert.equal(e.src, 'auto');
   assert.deepEqual([e.normal, e.ext, e.night, e.late], [480, 210, 80, 80]);
 });
@@ -161,9 +161,9 @@ test('근태 표 해석 (월별근무현황 형식)', () => {
     [null, null, null, null, null, null, null, null, '날짜 : 2026년 10월', null, '성명 : 홍길동'],
     ['일자', '출근', '퇴근', '지각시간', '근무상태', '실근무시간', null, null, '보상시간'],
     [null, null, null, null, null, '정상(A)', '연장(B)', '야간(C)', '연장소계', '합계'],
-    ['28(월)', '08:52', '23:28', null, '정상', '8:00', '3:00', '1:30', null, '1:55'],
-    ['30(수)', '08:52', '2026-10-01 00:25', null, '정상', '8:00', '3:00', '2:20'],
-    ['02(금)', '10:22', '23:26', '1:22', '정상'],
+    ['28(월)', '08:50', '23:30', null, '정상', '8:00', '3:00', '1:30', null, '1:55'],
+    ['30(수)', '08:50', '2026-10-01 00:20', null, '정상', '8:00', '3:00', '2:20'],
+    ['02(금)', '10:23', '23:24', '1:23', '정상'],
     ['합계']
   ];
   const r = io.parseRows(rows, 't.xlsx');
@@ -172,9 +172,9 @@ test('근태 표 해석 (월별근무현황 형식)', () => {
   const [a, b, c] = r.records;
   assert.equal(a.date, '2026-09-28');
   assert.deepEqual(a.excel, { normal: 480, ext: 180, night: 90, late: null });
-  assert.equal(b.out, 24 * 60 + 25);
+  assert.equal(b.out, 24 * 60 + 20);
   assert.equal(c.date, '2026-10-02');
-  assert.equal(c.excel.late, 82);
+  assert.equal(c.excel.late, 83);
   assert.equal(c.excel.normal, null);
 });
 
@@ -230,7 +230,7 @@ test('기획서 마크다운 변환: 표·목록·코드·목차', () => {
 });
 
 test('탄력 조정일: 근태 엑셀에 정상 8:00이 있어도 계산 0', () => {
-  const rec = { in: 532, out: 1116, status: '정상', leave: '탄력조정', excel: { normal: 480, ext: null, night: null, late: null } };
+  const rec = { in: 540, out: 1080, status: '정상', leave: '탄력조정', excel: { normal: 480, ext: null, night: null, late: null } };
   const e = C.effectiveDay(rec, 'workday');
   assert.equal(e.src, 'adjust');
   assert.equal(e.total, 0);
@@ -247,8 +247,8 @@ test('탄력 조정일: 근태 엑셀에 정상 8:00이 있어도 계산 0', () 
 test('탄력 조정일 자동 반영: 정상 합계가 합의 정규를 넘으면 주의 마지막 날부터', () => {
   // 5주차: 합의 정규 8h, 근태 엑셀에는 2/9·2/10·2/13 정상 8:00 → 2/13, 2/10이 자동 조정
   const mk = () => ({ agreement: { type: '3m', start: '2026-02-09', weeks: [{ regular: 8, fixedOT: 12, written: '' }] }, days: {
-    '2026-02-09': { in: 537, out: 1085, status: '정상', excel: { normal: 480 } },
-    '2026-02-10': { in: 532, out: 1116, status: '정상', excel: { normal: 480 } },
+    '2026-02-09': { in: 540, out: 1080, status: '정상', excel: { normal: 480 } },
+    '2026-02-10': { in: 540, out: 1080, status: '정상', excel: { normal: 480 } },
     '2026-02-13': { in: 540, out: 1080, status: '정상', excel: { normal: 480 } }
   } });
   let w = C.compute(mk()).weeks[0];
@@ -268,14 +268,14 @@ test('탄력 조정일 자동 반영: 정상 합계가 합의 정규를 넘으�
 test('프로젝트 저장: 같은 이름으로 다시 저장하면 이전 내용은 이력으로, 최대 20개', () => {
   const PJ = require('../js/projects.js');
   const st = n => ({ agreement: { type: '3m', start: '2026-10-12', weeks: [{ regular: 40, fixedOT: 12, written: '' }] }, days: { '2026-10-12': { excel: { normal: 480, ext: n, night: 0 } } }, customHolidays: [], removedHolidays: [] });
-  let r = PJ.saveVersion(null, '최은영', 'A', st(60), '2026-11-26T01:00:00Z', '2.8.0');
+  let r = PJ.saveVersion(null, '홍길동', 'A', st(60), '2026-11-26T01:00:00Z', '2.8.0');
   assert.equal(r.changed, true);
   assert.equal(r.record.history.length, 0);
   assert.equal(r.record.meta.start, '2026-10-12');
-  const same = PJ.saveVersion(r.record, '최은영', 'A', st(60), '2026-11-26T02:00:00Z', '2.8.0');
+  const same = PJ.saveVersion(r.record, '홍길동', 'A', st(60), '2026-11-26T02:00:00Z', '2.8.0');
   assert.equal(same.changed, false, '내용이 같으면 이력을 늘리지 않음');
   let rec = r.record;
-  for (let i = 1; i <= 25; i++) rec = PJ.saveVersion(rec, '최은영', 'A', st(60 + i * 10), '2026-11-26T03:' + String(i).padStart(2, '0') + ':00Z', '2.8.0').record;
+  for (let i = 1; i <= 25; i++) rec = PJ.saveVersion(rec, '홍길동', 'A', st(60 + i * 10), '2026-11-26T03:' + String(i).padStart(2, '0') + ':00Z', '2.8.0').record;
   assert.equal(rec.history.length, 20);
   assert.equal(rec.history[0].state.days['2026-10-12'].excel.ext, 300, '바로 전 저장본이 이력 맨 앞');
 });
